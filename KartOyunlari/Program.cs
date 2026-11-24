@@ -13,6 +13,7 @@ while (true)
     Console.WriteLine("===== PİŞTİ =====");
     Console.WriteLine("1 - Turnuva (tüm eşleşmeler, " + oyunSayisi + " oyun)");
     Console.WriteLine("2 - Tek oyun izle (Kural vs MCTS)");
+    Console.WriteLine("3 - MCTS'e karşı oyna");
     Console.WriteLine("0 - Çıkış");
     Console.Write("Seçim: ");
     string secim = Console.ReadLine();
@@ -21,6 +22,8 @@ while (true)
         TumTurnuvalar();
     else if (secim == "2")
         TekOyun();
+    else if (secim == "3")
+        InsanaKarsi();
     else if (secim == "0" || secim == null)
         break;
 }
@@ -92,4 +95,33 @@ void TekOyun()
     Console.WriteLine($"{oyuncular[1].Ad}: {oyun.Puan(1)} puan ({oyun.Aldiklari[1].Count} kart, {oyun.PistiSayisi[1]} pişti)");
     int k = oyun.Kazanan();
     Console.WriteLine(k == -1 ? "Berabere" : "Kazanan: " + oyuncular[k].Ad);
+}
+
+void InsanaKarsi()
+{
+    var rnd = new Random();
+    IOyuncu[] oyuncular = { new InsanOyuncu(), new MctsOyuncu(rnd) };
+    var oyun = new PistiOyun(rnd, rnd.Next(2));
+    Console.WriteLine(oyun.Sira == 0 ? "Sen başlıyorsun." : "MCTS başlıyor.");
+
+    while (!oyun.Bitti)
+    {
+        int s = oyun.Sira;
+        int pistiOnce = oyun.PistiSayisi[s];
+        int masaOnce = oyun.Masa.Count;
+        var kart = oyuncular[s].KartSec(oyun, s);
+        oyun.HamleYap(kart);
+
+        string kim = s == 0 ? "Sen attın: " : "MCTS attı: ";
+        string not = "";
+        if (oyun.PistiSayisi[s] > pistiOnce) not = "  PİŞTİ!";
+        else if (oyun.Masa.Count == 0 && masaOnce > 0) not = "  (" + (masaOnce + 1) + " kart aldı)";
+        Console.WriteLine(kim + kart + not);
+    }
+
+    Console.WriteLine();
+    Console.WriteLine($"Sen: {oyun.Puan(0)} puan ({oyun.Aldiklari[0].Count} kart, {oyun.PistiSayisi[0]} pişti)");
+    Console.WriteLine($"MCTS: {oyun.Puan(1)} puan ({oyun.Aldiklari[1].Count} kart, {oyun.PistiSayisi[1]} pişti)");
+    int k = oyun.Kazanan();
+    Console.WriteLine(k == -1 ? "Berabere" : (k == 0 ? "Kazandın!" : "MCTS kazandı"));
 }

@@ -15,6 +15,8 @@ dotnet run -c Release --project KartOyunlari          (500 oyun)
 dotnet run -c Release --project KartOyunlari -- 100   (100 oyun)
 dotnet test
 ```
+Menüde 3 seçilirse konsoldan MCTS'e karşı oynanır.
+
 Turnuva sonuçları `sonuclar/` klasörüne csv olarak yazılır (ayraç `;`, Excel'de direkt açılıyor).
 
 ## MCTS
