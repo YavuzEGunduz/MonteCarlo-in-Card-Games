@@ -140,6 +140,8 @@ void YirmibirTurnuvalari()
     var eslesmeler = new List<(IYirmibirOyuncu, IYirmibirOyuncu)>
     {
         (new YirmibirKural(), new YirmibirRastgele(rnd)),
+        (new YirmibirMcts(rnd), new YirmibirRastgele(rnd)),
+        (new YirmibirMcts(rnd), new YirmibirKural()),
     };
 
     foreach (var (a, b) in eslesmeler)

@@ -70,4 +70,24 @@ public class YirmibirTestleri
         var oyun = new YirmibirOyun(deste, 0);
         Assert.False(new YirmibirKural().CekilsinMi(oyun, 0));
     }
+
+    [Fact]
+    public void BelirlemeBilinenleriDegistirmez()
+    {
+        var oyun = new YirmibirOyun(new Random(7), 0);
+        var b = YirmibirMcts.Belirle(oyun, 0, new Random(3));
+
+        Assert.Equal(oyun.Eller[0], b.Eller[0]);
+        Assert.Equal(oyun.Eller[1][1], b.Eller[1][1]);
+        Assert.DoesNotContain(b.Eller[1][0], b.Eller[0]);
+    }
+
+    [Fact]
+    public void Mcts20ileDurur()
+    {
+        // oyuncu0: 10 + Papaz = 20, cekmek neredeyse kesin patlatir
+        var deste = SiraliDeste(K(Renk.Kupa, 10), K(Renk.Maca, 2), K(Renk.Kupa, 13), K(Renk.Maca, 3));
+        var oyun = new YirmibirOyun(deste, 0);
+        Assert.False(new YirmibirMcts(new Random(1), 2000).CekilsinMi(oyun, 0));
+    }
 }
