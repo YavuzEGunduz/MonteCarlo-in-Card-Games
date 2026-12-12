@@ -1,5 +1,6 @@
 using System.Text;
 using KartOyunlari.Pisti;
+using KartOyunlari.Yirmibir;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -11,9 +12,11 @@ while (true)
 {
     Console.WriteLine();
     Console.WriteLine("===== PİŞTİ =====");
+    Console.WriteLine("===== KART OYUNLARI =====");
     Console.WriteLine("1 - Turnuva (tüm eşleşmeler, " + oyunSayisi + " oyun)");
     Console.WriteLine("2 - Tek oyun izle (Kural vs MCTS)");
     Console.WriteLine("3 - MCTS'e karşı oyna");
+    Console.WriteLine("4 - 21 turnuvası (" + oyunSayisi + " oyun)");
     Console.WriteLine("0 - Çıkış");
     Console.Write("Seçim: ");
     string secim = Console.ReadLine();
@@ -24,6 +27,8 @@ while (true)
         TekOyun();
     else if (secim == "3")
         InsanaKarsi();
+    else if (secim == "4")
+        YirmibirTurnuvalari();
     else if (secim == "0" || secim == null)
         break;
 }
@@ -124,4 +129,30 @@ void InsanaKarsi()
     Console.WriteLine($"MCTS: {oyun.Puan(1)} puan ({oyun.Aldiklari[1].Count} kart, {oyun.PistiSayisi[1]} pişti)");
     int k = oyun.Kazanan();
     Console.WriteLine(k == -1 ? "Berabere" : (k == 0 ? "Kazandın!" : "MCTS kazandı"));
+}
+
+
+void YirmibirTurnuvalari()
+{
+    var rnd = new Random(tohum);
+    Directory.CreateDirectory("sonuclar");
+
+    var eslesmeler = new List<(IYirmibirOyuncu, IYirmibirOyuncu)>
+    {
+        (new YirmibirKural(), new YirmibirRastgele(rnd)),
+    };
+
+    foreach (var (a, b) in eslesmeler)
+    {
+        Console.WriteLine();
+        Console.WriteLine("21: " + a.Ad + " vs " + b.Ad + " oynaniyor...");
+        string dosya = Path.Combine("sonuclar", "yirmibir_" + a.Ad + "_" + b.Ad + ".csv");
+        var s = YirmibirTurnuva.Oynat(a, b, oyunSayisi, rnd, dosya);
+
+        Console.WriteLine($"  {s.Oyuncu1}: {s.Galibiyet1} galibiyet, {s.Oyuncu2}: {s.Galibiyet2} galibiyet, berabere: {s.Beraberlik}");
+        Console.WriteLine($"  {s.Oyuncu1} kazanma oranı: %{s.KazanmaOrani1 * 100:0.0}  (z = {s.Z:0.00})");
+        Console.WriteLine($"  ort. el toplamı: {s.OrtPuan1:0.0} - {s.OrtPuan2:0.0}");
+        Console.WriteLine($"  ort. hamle süresi (ms): {s.OrtHamleMs1:0.000} - {s.OrtHamleMs2:0.000}");
+        Console.WriteLine("  -> " + dosya);
+    }
 }
