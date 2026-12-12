@@ -38,7 +38,7 @@ public class Deste
     {
         for (int i = liste.Count - 1; i > 0; i--)
         {
-            int j = rnd.Next(i + 1); // 0..i
+            int j = rnd.Next(i + 1); // 0..i1
             Kart gecici = liste[i];
             liste[i] = liste[j];
             liste[j] = gecici;

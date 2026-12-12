@@ -10,7 +10,7 @@ public class MctsDugum
     public List<MctsDugum> Cocuklar = new List<MctsDugum>();
     public List<Kart> Denenmemis;
     public int Ziyaret;
-    public double Kazanc;           // HamleYapan acisindan (galibiyet 1, beraberlik 0.5)
+    public double Kazanc;           //HamleYapan acisindan (galibiyet 1, beraberlik 0.5)
 
     public MctsDugum(Kart hamle, int hamleYapan, MctsDugum ebeveyn, List<Kart> hamleler)
     {
