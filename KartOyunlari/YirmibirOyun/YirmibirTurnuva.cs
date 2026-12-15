@@ -1,19 +1,23 @@
 using System.Diagnostics;
 using System.Text;
+using KartOyunlari.Ortak;
 using KartOyunlari.Pisti;
 
 namespace KartOyunlari.Yirmibir;
 
-// Pisti turnuvasinin aynisi, sonuc sinifi da ortak (TurnuvaSonucu)
-// puan yerine el toplami yaziliyor (patlayan icin 0)
+//Pisti turnuvasinin aynisi, sonuc sinifi da ortak (TurnuvaSonucu)
+//puan yerine el toplami yaziliyor (patlayan icin 0)
 public class YirmibirTurnuva
 {
-    public static TurnuvaSonucu Oynat(IYirmibirOyuncu o1, IYirmibirOyuncu o2, int oyunSayisi, Random rnd, string csvYolu)
+    //desteSayisi 0 ise her el yeni tek deste (eski hali)
+    //1 ve ustu ise o kadar desteli kutu eller arasinda devam eder, ceyregi kalinca yenilenir
+    public static TurnuvaSonucu Oynat(IYirmibirOyuncu o1, IYirmibirOyuncu o2, int oyunSayisi, Random rnd, string csvYolu, int desteSayisi = 0)
     {
         var sonuc = new TurnuvaSonucu { Oyuncu1 = o1.Ad, Oyuncu2 = o2.Ad, OyunSayisi = oyunSayisi };
         IYirmibirOyuncu[] oyuncular = { o1, o2 };
 
         var csv = new StringBuilder();
+        Deste kutu = null;
         csv.AppendLine("oyun;baslayan;toplam1;toplam2;kazanan;ort_hamle_ms1;ort_hamle_ms2");
 
         double[] toplamMs = new double[2];
@@ -27,7 +31,19 @@ public class YirmibirTurnuva
         for (int n = 0; n < oyunSayisi; n++)
         {
             int baslayan = n % 2;
-            var oyun = new YirmibirOyun(rnd, baslayan);
+            
+            YirmibirOyun oyun;
+            if (desteSayisi == 0)
+                oyun = new YirmibirOyun(rnd, baslayan);
+            else
+            {
+                if (kutu == null || kutu.Sayi < desteSayisi * 52 / 4)
+                {
+                    kutu = Deste.CokDeste(desteSayisi);
+                    kutu.Karistir(rnd);
+                }
+                oyun = new YirmibirOyun(kutu, baslayan);
+            }
             double[] buOyunMs = new double[2];
             int[] buOyunHamle = new int[2];
 
@@ -61,7 +77,7 @@ public class YirmibirTurnuva
                 hamleSayisi[i] += buOyunHamle[i];
             }
 
-            // ilk oynayan patlarsa ikinci hic oynamiyor, 0'a bolme olmasin
+            //ilk oynayan patlarsa ikinci hic oynamiyor, 0'a bolme olmasin
             double ms1 = buOyunHamle[0] > 0 ? buOyunMs[0] / buOyunHamle[0] : 0;
             double ms2 = buOyunHamle[1] > 0 ? buOyunMs[1] / buOyunHamle[1] : 0;
 

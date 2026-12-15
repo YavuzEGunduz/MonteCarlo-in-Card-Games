@@ -22,6 +22,9 @@ public class AnaForm : Form
         sekmeler.TabPages.Add(yirmibir);
         
         sekmeler.TabPages.Add(new TabPage("İzle") { BackColor = Color.DarkGreen });
-        sekmeler.TabPages.Add(new TabPage("Turnuva"));
+                
+        var turnuva = new TabPage("Turnuva");
+        turnuva.Controls.Add(new TurnuvaEkrani());
+        sekmeler.TabPages.Add(turnuva);
     }
 }

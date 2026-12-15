@@ -44,6 +44,9 @@ public class YirmibirMcts : IYirmibirOyuncu
     private Random rnd;
     public int Iterasyon;
     public double C = Math.Sqrt(2);
+    
+    //true ise onceki ellerde cikan kartlari da hesaba katar (cok desteli kutu icin)
+    public bool KartSayar;
 
     public YirmibirMcts(Random rnd, int iterasyon = 1000)
     {
@@ -51,7 +54,7 @@ public class YirmibirMcts : IYirmibirOyuncu
         Iterasyon = iterasyon;
     }
 
-    public string Ad => "MCTS";
+    public string Ad => KartSayar ? "MCTS-Sayan" : "MCTS";
 
     public bool CekilsinMi(YirmibirOyun oyun, int ben)
     {
@@ -60,7 +63,7 @@ public class YirmibirMcts : IYirmibirOyuncu
         for (int i = 0; i < Iterasyon; i++)
         {
             YirmibirDugum dugum = kok;
-            YirmibirOyun durum = Belirle(oyun, ben, rnd);
+            YirmibirOyun durum = KartSayar ? SayarakBelirle(oyun, ben, rnd) : Belirle(oyun, ben, rnd);
 
             // 1. secim
             while (!durum.Bitti && dugum.Denenmemis.Count == 0)
@@ -122,6 +125,24 @@ public class YirmibirMcts : IYirmibirOyuncu
             if (!bilinen.Contains(k))
                 bilinmeyen.Add(k);
 
+        Deste.Karistir(bilinmeyen, rnd);
+
+        y.Eller[rakip][0] = bilinmeyen[0];
+        y.Deste = new Deste(bilinmeyen.GetRange(1, bilinmeyen.Count - 1));
+        return y;
+    }
+
+    
+    //kart sayan surum: destede kalan kartlarin hangileri oldugunu biliyoruz
+    //(onceki ellerde cikanlar gitti) ama sirasini bilmiyoruz, o yuzden karistiriyoruz.
+    //rakibin kapali karti da bu kalanlardan biri olabilir
+    public static YirmibirOyun SayarakBelirle(YirmibirOyun oyun, int ben, Random rnd)
+    {
+        YirmibirOyun y = oyun.Kopyala();
+        int rakip = 1 - ben;
+
+        var bilinmeyen = oyun.Deste.Kartlar();
+        bilinmeyen.Add(oyun.Eller[rakip][0]);
         Deste.Karistir(bilinmeyen, rnd);
 
         y.Eller[rakip][0] = bilinmeyen[0];

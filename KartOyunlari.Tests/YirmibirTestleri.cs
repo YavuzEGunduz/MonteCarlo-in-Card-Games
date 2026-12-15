@@ -85,9 +85,29 @@ public class YirmibirTestleri
     [Fact]
     public void Mcts20ileDurur()
     {
-        // oyuncu0: 10 + Papaz = 20, cekmek neredeyse kesin patlatir
+        //oyuncu0: 10 + Papaz = 20, cekmek neredeyse kesin patlatir
         var deste = SiraliDeste(K(Renk.Kupa, 10), K(Renk.Maca, 2), K(Renk.Kupa, 13), K(Renk.Maca, 3));
         var oyun = new YirmibirOyun(deste, 0);
         Assert.False(new YirmibirMcts(new Random(1), 2000).CekilsinMi(oyun, 0));
+    }
+
+    [Fact]
+    public void CokDeste156Kart()
+    {
+        Assert.Equal(156, Deste.CokDeste(3).Sayi);
+    }
+
+    [Fact]
+    public void KartSayanKalanKartlariBilir()
+    {
+        //elim 5 + 8 = 13, destede sadece 10'luklar kaldi: cekersem kesin patlarim
+        var liste = new List<Kart> { K(Renk.Maca, 5), K(Renk.Karo, 9), K(Renk.Sinek, 8), K(Renk.Kupa, 8) };
+        for (int i = 0; i < 12; i++)
+            liste.Add(K(Renk.Kupa, 10));
+        var oyun = new YirmibirOyun(SiraliDeste(liste.ToArray()), 0);
+
+        //normal mcts bunu bilmiyor ve cekiyor, kart sayan duruyor
+        Assert.True(new YirmibirMcts(new Random(1)).CekilsinMi(oyun, 0));
+        Assert.False(new YirmibirMcts(new Random(1)) { KartSayar = true }.CekilsinMi(oyun, 0));
     }
 }

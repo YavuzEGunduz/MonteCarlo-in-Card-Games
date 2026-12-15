@@ -1,12 +1,15 @@
 namespace KartOyunlari.Yirmibir;
 
 // kasa kurali gibi:
-// 1) 11 ve alti ise cek (patlamak imkansiz)
-// 2) rakip durduysa ve acik kartlari bile benden fazlaysa cek (zaten kaybediyorum)
-// 3) 17'den azsa cek, yoksa dur
+// 1)11 ve alti ise cek (patlamak imkansiz)
+// 2)rakip durduysa ve acik kartlari bile benden fazlaysa cek (zaten kaybediyorum)
+// 3)17'den azsa cek, yoksa dur
 public class YirmibirKural : IYirmibirOyuncu
 {
-    public string Ad => "Kural";
+    //bu toplama ulasinca durur (deneyde en iyi 17 cikti , kurpiyer kuralı aynı zamanda)
+    public int Esik = 17;
+
+    public string Ad => Esik == 17 ? "Kural" : "Kural" + Esik;
 
     public bool CekilsinMi(YirmibirOyun oyun, int ben)
     {
@@ -23,6 +26,6 @@ public class YirmibirKural : IYirmibirOyuncu
                 return true;
         }
 
-        return benim < 17;
+        return benim < Esik;
     }
 }

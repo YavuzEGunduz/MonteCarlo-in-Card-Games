@@ -55,6 +55,15 @@ public class Deste
         return ust;
     }
 
+    //n tane destenin birlikte karistirildigi kutu (21 icin, kumarhanedeki gibi)
+    public static Deste CokDeste(int n)
+    {
+        var liste = new List<Kart>();
+        for (int i = 0; i < n; i++)
+            liste.AddRange(TumKartlar());
+        return new Deste(liste);
+    }
+
     public List<Kart> Kartlar() => new List<Kart>(kartlar);
 
     public Deste Kopyala() => new Deste(kartlar);

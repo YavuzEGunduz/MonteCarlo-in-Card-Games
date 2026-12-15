@@ -17,6 +17,8 @@ while (true)
     Console.WriteLine("2 - Tek oyun izle (Kural vs MCTS)");
     Console.WriteLine("3 - MCTS'e karşı oyna");
     Console.WriteLine("4 - 21 turnuvası (" + oyunSayisi + " oyun)");
+    Console.WriteLine("5 - 21 çok desteli deney (kart sayan MCTS)");
+    Console.WriteLine("6 - 21 durma esigi deneyi (12-19)");
     Console.WriteLine("0 - Çıkış");
     Console.Write("Seçim: ");
     string secim = Console.ReadLine();
@@ -29,6 +31,10 @@ while (true)
         InsanaKarsi();
     else if (secim == "4")
         YirmibirTurnuvalari();
+    else if (secim == "5")
+        CokDesteDeneyi();
+    else if (secim == "6")
+        EsikDeneyi();
     else if (secim == "0" || secim == null)
         break;
 }
@@ -156,5 +162,63 @@ void YirmibirTurnuvalari()
         Console.WriteLine($"  ort. el toplamı: {s.OrtPuan1:0.0} - {s.OrtPuan2:0.0}");
         Console.WriteLine($"  ort. hamle süresi (ms): {s.OrtHamleMs1:0.000} - {s.OrtHamleMs2:0.000}");
         Console.WriteLine("  -> " + dosya);
+    }   
+}
+
+void CokDesteDeneyi()
+{
+    var rnd = new Random(tohum);
+    int n = 10000;
+    Console.WriteLine();
+    Console.WriteLine("21: 3 desteli kutu, " + n + " oyun, rakip Kural");
+
+    foreach (bool sayar in new[] { false, true })
+    {
+        var mcts = new YirmibirMcts(rnd) { KartSayar = sayar };
+        var s = YirmibirTurnuva.Oynat(mcts, new YirmibirKural(), n, rnd, null, 3);
+        Console.WriteLine($"  {s.Oyuncu1}: kazanma oranı %{s.KazanmaOrani1 * 100:0.0}  (z = {s.Z:0.00})");
     }
 }
+
+
+void EsikDeneyi()
+{
+    var rnd = new Random(tohum);
+    int n = 100000; //kural ve rastgele hizli
+    int nMcts = 20000; //mcts  cok yavas, 20000 ile 1-2 dakika surer ama daha dogru sonuc
+
+    // rakipler: farkli esiklerde duran kurallar, rastgele ve mcts
+    var rakipler = new List<IYirmibirOyuncu>();
+    for (int e = 12; e <= 19; e++)
+        rakipler.Add(new YirmibirKural { Esik = e });
+    rakipler.Add(new YirmibirRastgele(rnd));
+    rakipler.Add(new YirmibirMcts(rnd));
+
+    Console.WriteLine();
+    Console.WriteLine("21: kac toplamda durmak en iyi? (MCTS'e karsi " + nMcts + ", digerlerine " + n + " oyun)");
+    Console.Write("  rakip \\ ben ");
+    for (int ben = 12; ben <= 19; ben++)
+        Console.Write($"{ben,7}");
+    Console.WriteLine("   en iyi");
+
+    foreach (var rakip in rakipler)
+    {
+        Console.Write($"  {rakip.Ad,-12}");
+        int oyun = rakip is YirmibirMcts ? nMcts : n;
+        int enIyi = 0;
+        double enIyiOran = 0;
+        for (int ben = 12; ben <= 19; ben++)
+        {
+            var s = YirmibirTurnuva.Oynat(new YirmibirKural { Esik = ben }, rakip, oyun, rnd, null);
+            Console.Write($"{s.KazanmaOrani1 * 100,7:0.0}");
+            if (s.KazanmaOrani1 > enIyiOran)
+            {
+                enIyiOran = s.KazanmaOrani1;
+                enIyi = ben;
+            }
+        }
+        Console.WriteLine($"   {enIyi} (%{enIyiOran * 100:0.0})");
+    }
+}
+
+
