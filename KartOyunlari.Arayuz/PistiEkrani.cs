@@ -3,118 +3,163 @@ using KartOyunlari.Pisti;
 
 namespace KartOyunlari.Arayuz;
 
-// insan (0) vs secilen rakip (1)
-public class PistiEkrani : UserControl
+// alttaki (0) "Sen" ise insan oynar, bot secilirse iki bot oynar ve izleriz
+public class PistiEkrani : MasaPaneli
 {
     private Random rnd = new Random();
     private PistiOyun oyun;
-    private IOyuncu rakip;
-    private bool bekle; // rakip oynarken tiklamayi kapatmak icin
+    private IOyuncu[] oyuncular = new IOyuncu[2]; // insan icin null
+    private string[] adlar = new string[2];
+    private bool bekle; // botlar oynarken tiklamayi kapatmak icin
+    private bool otomatik; // izlerken Baslat'a basildi mi
 
-    private ComboBox rakipSec = new ComboBox();
+    private ComboBox[] secimler = new ComboBox[2];
     private Button yeniOyun = new Button();
-    private KartKutusu[] rakipKartlari = new KartKutusu[4];
-    private KartKutusu[] benimKartlarim = new KartKutusu[4];
+    private Button baslat = new Button();
+    private Button tekHamle = new Button();
+    private KartKutusu[][] eller = { new KartKutusu[4], new KartKutusu[4] };
     private KartKutusu masaKutusu = new KartKutusu();
-    private Label rakipBilgi, benimBilgi, masaBilgi, durum;
+    private KartKutusu desteKutusu = new KartKutusu();
+    private BilgiKutusu[] bilgiler = { new BilgiKutusu(), new BilgiKutusu() };
+    private Label masaYazi, desteYazi, durum;
 
     public PistiEkrani()
     {
-        Dock = DockStyle.Fill;
-        BackColor = Color.DarkGreen;
+        YaziEkle("Alt:", 15, 15, 40, 25);
+        secimler[0] = SecimEkle(55, 15, true);
+        YaziEkle("Üst:", 160, 15, 40, 25);
+        secimler[1] = SecimEkle(200, 15, false);
+        foreach (var c in secimler)
+            c.SelectedIndexChanged += (s, e) => YeniOyun();
 
-        YaziEkle("Rakip:", 20, 18, 60);
-        rakipSec.Location = new Point(80, 15);
-        rakipSec.Width = 120;
-        rakipSec.DropDownStyle = ComboBoxStyle.DropDownList;
-        rakipSec.Items.AddRange(new object[] { "Rastgele", "Kural", "MCTS" });
-        rakipSec.SelectedIndex = 2;
-        rakipSec.SelectedIndexChanged += (s, e) => YeniOyun();
-        Controls.Add(rakipSec);
-
-        yeniOyun.Text = "Yeni oyun";
-        yeniOyun.BackColor = Color.White;
-        yeniOyun.SetBounds(215, 13, 110, 30);
+        DugmeAyarla(yeniOyun, "Yeni oyun", 315, 13);
         yeniOyun.Click += (s, e) => YeniOyun();
-        Controls.Add(yeniOyun);
+        DugmeAyarla(baslat, "Başlat", 435, 13);
+        baslat.Click += (s, e) => BaslatDurdur();
+        DugmeAyarla(tekHamle, "Tek hamle", 555, 13);
+        tekHamle.Click += async (s, e) => { if (!bekle) await BotlarOyna(); };
 
-        for (int i = 0; i < 4; i++)
+        for (int o = 0; o < 2; o++)
         {
-            rakipKartlari[i] = new KartKutusu { Location = new Point(260 + i * 95, 60) };
-            Controls.Add(rakipKartlari[i]);
-
-            var kutu = new KartKutusu { Location = new Point(260 + i * 95, 400), Cursor = Cursors.Hand };
-            kutu.Click += (s, e) => KartaTiklandi(kutu);
-            benimKartlarim[i] = kutu;
-            Controls.Add(kutu);
+            int y = o == 0 ? 400 : 60;
+            bilgiler[o].Location = new Point(30, y);
+            Controls.Add(bilgiler[o]);
+            for (int i = 0; i < 4; i++)
+            {
+                var kutu = new KartKutusu { Location = new Point(260 + i * 95, y) };
+                eller[o][i] = kutu;
+                Controls.Add(kutu);
+            }
         }
+        foreach (var kutu in eller[0])
+            kutu.Click += (s, e) => KartaTiklandi((KartKutusu)s);
 
         masaKutusu.Location = new Point(402, 230);
         Controls.Add(masaKutusu);
+        masaYazi = YaziEkle("", 352, 352, 184, 22);
 
-        rakipBilgi = YaziEkle("", 20, 75, 220);
-        masaBilgi = YaziEkle("", 20, 260, 220);
-        benimBilgi = YaziEkle("", 20, 415, 220);
-        durum = YaziEkle("", 20, 535, 850);
-        durum.Font = new Font("Segoe UI", 13, FontStyle.Bold);
+        desteKutusu.Location = new Point(650, 230);
+        Controls.Add(desteKutusu);
+        desteYazi = YaziEkle("", 620, 352, 144, 22);
+
+        durum = YaziEkle("", 20, 530, 850, 40);
+        durum.Font = new Font("Segoe UI", 14, FontStyle.Bold);
+        GecmisEkle();
 
         YeniOyun();
     }
 
-    private Label YaziEkle(string yazi, int x, int y, int genislik)
+    private bool InsanVar => oyuncular[0] == null;
+
+    private IOyuncu OyuncuYap(string ad)
     {
-        var l = new Label { Text = yazi, ForeColor = Color.White };
-        l.SetBounds(x, y, genislik, 85);
-        Controls.Add(l);
-        return l;
+        if (ad == "Sen") return null;
+        if (ad == "Rastgele") return new RastgeleOyuncu(rnd);
+        if (ad == "Kural") return new KuralOyuncu();
+        return new MctsOyuncu(rnd);
     }
 
     private async void YeniOyun()
     {
-        if (rakipSec.Text == "Rastgele") rakip = new RastgeleOyuncu(rnd);
-        else if (rakipSec.Text == "Kural") rakip = new KuralOyuncu();
-        else rakip = new MctsOyuncu(rnd);
+        for (int i = 0; i < 2; i++)
+        {
+            oyuncular[i] = OyuncuYap(secimler[i].Text);
+            adlar[i] = oyuncular[i] == null ? "Sen" : oyuncular[i].Ad + (i == 0 ? " (alt)" : " (üst)");
+        }
+        foreach (var kutu in eller[0])
+        {
+            kutu.Kalkabilir = InsanVar;
+            kutu.Cursor = InsanVar ? Cursors.Hand : Cursors.Default;
+        }
 
         oyun = new PistiOyun(rnd, rnd.Next(2));
-        Ciz();
-
-        if (oyun.Sira == 0)
+        Otomatik(false);
+        durum.ForeColor = Color.White;
+        durum.Text = adlar[oyun.Sira] + " başlıyor.";
+        if (InsanVar && oyun.Sira == 0)
             durum.Text = "Sen başlıyorsun, bir karta tıkla.";
-        else
-        {
-            durum.Text = rakip.Ad + " başlıyor...";
-            await RakipOyna();
-        }
+        gecmis.Items.Clear();
+        GecmiseYaz(durum.Text);
+        Ciz();
+        Kilitle(false);
+
+        // insan varsa ve bot basliyorsa hemen oynasin
+        if (InsanVar)
+            await BotlarOyna();
+    }
+
+    private void Otomatik(bool acik)
+    {
+        otomatik = acik;
+        baslat.Text = acik ? "Durdur" : "Başlat";
+    }
+
+    private async void BaslatDurdur()
+    {
+        Otomatik(!otomatik);
+        // zaten oynayan bir dongu varsa o devam eder
+        if (otomatik && !bekle)
+            await BotlarOyna();
     }
 
     private async void KartaTiklandi(KartKutusu kutu)
     {
-        if (bekle || oyun.Bitti || oyun.Sira != 0 || kutu.Kart == null)
+        if (bekle || !InsanVar || oyun.Bitti || oyun.Sira != 0 || kutu.Kart == null)
             return;
 
+        Kilitle(true);
         await KartOyna(kutu.Kart);
-        if (!oyun.Bitti)
-            await RakipOyna();
+        await BotlarOyna();
     }
 
-    private async Task RakipOyna()
+    // sira insana gelene kadar botlar oynar
+    // izlerken: Baslat'a basildiysa oyun bitene kadar, basilmadiysa tek hamle
+    private async Task BotlarOyna()
     {
         Kilitle(true);
-        // mcts dusunurken pencere donmasin diye arka planda
-        Kart kart = await Task.Run(() => rakip.KartSec(oyun, 1));
-        await KartOyna(kart);
+        while (!oyun.Bitti && oyuncular[oyun.Sira] != null)
+        {
+            int s = oyun.Sira;
+            // mcts dusunurken pencere donmasin diye arka planda
+            Kart kart = await Task.Run(() => oyuncular[s].KartSec(oyun, s));
+            await KartOyna(kart);
+            if (!InsanVar && !otomatik)
+                break;
+        }
+        if (oyun.Bitti)
+            Otomatik(false);
+        Kilitle(false);
     }
 
     private async Task KartOyna(Kart kart)
     {
-        Kilitle(true);
         int s = oyun.Sira;
         int pistiOnce = oyun.PistiSayisi[s];
         int masaOnce = oyun.Masa.Count;
+        string ust = oyun.MasaUstu == null ? "boş" : oyun.MasaUstu.ToString();
 
         // atilan kart once masada gorunsun, sonra hamle yapilsin
-        KartKutusu[] el = s == 0 ? benimKartlarim : rakipKartlari;
-        foreach (var k in el)
+        foreach (var k in eller[s])
             if (kart.Equals(k.Kart))
                 k.Goster(null);
         masaKutusu.Goster(kart);
@@ -122,45 +167,58 @@ public class PistiEkrani : UserControl
 
         oyun.HamleYap(kart);
 
-        string yazi = (s == 0 ? "Sen attın: " : rakip.Ad + " attı: ") + kart;
+        string yazi = adlar[s] + ": " + kart + "  (masa: " + ust + ")";
+        durum.ForeColor = Color.White;
         if (oyun.PistiSayisi[s] > pistiOnce)
+        {
             yazi += "  PİŞTİ!";
+            durum.ForeColor = Color.Gold; // pisti sari yazilsin
+        }
         else if (oyun.Masa.Count == 0 && masaOnce > 0)
             yazi += "  (" + (masaOnce + 1) + " kart aldı)";
         durum.Text = yazi;
+        GecmiseYaz(yazi);
 
         if (oyun.Bitti)
+        {
+            durum.ForeColor = Color.Gold;
             durum.Text = SonucYazisi();
-
+            GecmiseYaz(durum.Text);
+        }
         Ciz();
-        Kilitle(false);
     }
 
     private void Kilitle(bool kilitli)
     {
         bekle = kilitli;
         yeniOyun.Enabled = !kilitli;
-        rakipSec.Enabled = !kilitli;
+        foreach (var c in secimler)
+            c.Enabled = !kilitli;
+        // baslat/durdur oynarken de basilabilsin, tek hamle sadece beklerken
+        baslat.Enabled = !InsanVar && !oyun.Bitti;
+        tekHamle.Enabled = baslat.Enabled && !kilitli;
     }
 
     private void Ciz()
     {
-        for (int i = 0; i < 4; i++)
+        for (int o = 0; o < 2; o++)
         {
-            // rakibin kartlari kapali gosterilir
-            rakipKartlari[i].Goster(i < oyun.Eller[1].Count ? oyun.Eller[1][i] : null, true);
-            benimKartlarim[i].Goster(i < oyun.Eller[0].Count ? oyun.Eller[0][i] : null);
+            // insan oynarken rakibin kartlari kapali, izlerken iki el de acik
+            for (int i = 0; i < 4; i++)
+                eller[o][i].Goster(i < oyun.Eller[o].Count ? oyun.Eller[o][i] : null, o == 1 && InsanVar);
+
+            bilgiler[o].Ad = adlar[o];
+            bilgiler[o].Puan = oyun.Puan(o);
+            bilgiler[o].Alt = "Pişti: " + oyun.PistiSayisi[o] + "    Kart: " + oyun.Aldiklari[o].Count;
+            bilgiler[o].SiraBunda = !oyun.Bitti && oyun.Sira == o;
+            bilgiler[o].Invalidate();
         }
         masaKutusu.Goster(oyun.MasaUstu);
+        masaYazi.Text = "Masada " + oyun.Masa.Count + " kart";
 
-        rakipBilgi.Text = rakip.Ad + "\n" + Bilgi(1);
-        benimBilgi.Text = "Sen\n" + Bilgi(0);
-        masaBilgi.Text = "Masada " + oyun.Masa.Count + " kart\nDestede " + oyun.Deste.Sayi + " kart";
-    }
-
-    private string Bilgi(int o)
-    {
-        return "Puan: " + oyun.Puan(o) + "\nPişti: " + oyun.PistiSayisi[o] + "\nAldığı kart: " + oyun.Aldiklari[o].Count;
+        // deste kapali gorunsun, hangi kart oldugu onemli degil; bitince bos yer
+        desteKutusu.Goster(oyun.Deste.Sayi > 0 ? new Kart(Renk.Maca, 1) : null, true);
+        desteYazi.Text = "Deste: " + oyun.Deste.Sayi;
     }
 
     private string SonucYazisi()
@@ -168,6 +226,7 @@ public class PistiEkrani : UserControl
         string skor = "  (" + oyun.Puan(0) + " - " + oyun.Puan(1) + ")";
         int k = oyun.Kazanan();
         if (k == -1) return "Oyun bitti, berabere" + skor;
-        return k == 0 ? "Oyun bitti, kazandın!" + skor : "Oyun bitti, " + rakip.Ad + " kazandı" + skor;
+        if (k == 0 && InsanVar) return "Oyun bitti, kazandın!" + skor;
+        return "Oyun bitti, " + adlar[k] + " kazandı" + skor;
     }
 }

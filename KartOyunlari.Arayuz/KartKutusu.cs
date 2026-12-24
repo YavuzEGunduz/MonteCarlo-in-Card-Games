@@ -8,11 +8,17 @@ public class KartKutusu : Control
 {
     private Kart kart;
     private bool kapali;
+    private int asilY; // fare gelince kart kalkiyor, sonra buraya donuyor
+
+    // true ise fare ustune gelince kart kalkar (sadece benim elim)
+    public bool Kalkabilir;
 
     public KartKutusu()
     {
-        Size = new Size(80, 115);
+        Size = new Size(84, 119); // kart 80x115, kalani golge payi
         DoubleBuffered = true; // titremesin
+        SetStyle(ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent; // koselerden masa gorunsun
     }
 
     // kart null ise bos yer cizilir
@@ -25,12 +31,29 @@ public class KartKutusu : Control
 
     public Kart Kart => kart;
 
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        if (Kalkabilir && kart != null)
+        {
+            asilY = Top;
+            Top = asilY - 12;
+        }
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (Kalkabilir && asilY != 0)
+            Top = asilY;
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
-        var alan = new Rectangle(1, 1, Width - 3, Height - 3);
+        var alan = new Rectangle(1, 1, Width - 7, Height - 7);
         using GraphicsPath yol = YuvarlakKose(alan, 10);
 
         if (kart == null)
@@ -40,11 +63,16 @@ public class KartKutusu : Control
             return;
         }
 
+        // golge: ayni sekli biraz kaydirip yari saydam siyah boyuyoruz
+        using (GraphicsPath golge = YuvarlakKose(new Rectangle(5, 5, alan.Width, alan.Height), 10))
+        using (var golgeFirca = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
+            g.FillPath(golgeFirca, golge);
+
         if (kapali)
         {
             g.FillPath(Brushes.DarkRed, yol);
             g.DrawPath(Pens.White, yol);
-            g.DrawRectangle(Pens.White, 10, 10, Width - 21, Height - 21);
+            g.DrawRectangle(Pens.White, 10, 10, alan.Width - 18, alan.Height - 18);
             return;
         }
 
@@ -59,7 +87,7 @@ public class KartKutusu : Control
         using var orta = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
         g.DrawString(DegerYazisi(kart), kucuk, renk, 5, 4);
-        g.DrawString(Sembol(kart), buyuk, renk, new RectangleF(0, 18, Width, Height - 18), orta);
+        g.DrawString(Sembol(kart), buyuk, renk, new RectangleF(0, 18, alan.Width, alan.Height - 18), orta);
     }
 
     public static string DegerYazisi(Kart k)
@@ -86,7 +114,7 @@ public class KartKutusu : Control
     }
 
     // koseleri yuvarlak dikdortgen, 4 koseye ceyrek daire koyuyoruz
-    private static GraphicsPath YuvarlakKose(Rectangle r, int cap)
+    public static GraphicsPath YuvarlakKose(Rectangle r, int cap)
     {
         var yol = new GraphicsPath();
         yol.AddArc(r.Left, r.Top, cap, cap, 180, 90);

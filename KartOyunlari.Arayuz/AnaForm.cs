@@ -6,7 +6,7 @@ public class AnaForm : Form
     public AnaForm()
     {
         Text = "Kart Oyunları";
-        ClientSize = new Size(900, 620);
+        ClientSize = new Size(1180, 640);
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10);
 
@@ -20,9 +20,11 @@ public class AnaForm : Form
         var yirmibir = new TabPage("21");
         yirmibir.Controls.Add(new YirmibirEkrani());
         sekmeler.TabPages.Add(yirmibir);
-        
-        sekmeler.TabPages.Add(new TabPage("İzle") { BackColor = Color.DarkGreen });
-                
+
+        var ohHell = new TabPage("Oh Hell");
+        ohHell.Controls.Add(new OhHellEkrani());
+        sekmeler.TabPages.Add(ohHell);
+
         var turnuva = new TabPage("Turnuva");
         turnuva.Controls.Add(new TurnuvaEkrani());
         sekmeler.TabPages.Add(turnuva);

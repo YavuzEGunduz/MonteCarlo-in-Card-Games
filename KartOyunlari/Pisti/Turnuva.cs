@@ -13,6 +13,7 @@ public class TurnuvaSonucu
     public double OrtHamleMs1, OrtHamleMs2;
     public double EnUzunHamleMs1, EnUzunHamleMs2;
     public double OyunSaniye;   // saniyede oyun sayisi
+    public double Tutturma1, Tutturma2;   // sadece Oh Hell icin, sozunu tutturma orani
 
     // beraberlik yarim galibiyet sayildi
     public double KazanmaOrani1 => (Galibiyet1 + 0.5 * Beraberlik) / OyunSayisi;
