@@ -8,11 +8,77 @@ public class MasaPaneli : UserControl
 {
     protected ListBox gecmis = new ListBox();
 
+    // ekranlar bu boyuta gore yerlestirildi, pencere buyuyunce hepsi orantili buyuyor
+    public const int TasarimGenislik = 1170;
+    public const int TasarimYukseklik = 605;
+    private float olcek = 1;
+    private int solBosluk, ustBosluk;
+    // her kontrolun ilk konumu ve yazi boyu
+    private Dictionary<Control, Rectangle> asilYer = new Dictionary<Control, Rectangle>();
+    private Dictionary<Control, float> asilYazi = new Dictionary<Control, float>();
+
     public MasaPaneli()
     {
         Dock = DockStyle.Fill;
         DoubleBuffered = true;
         ResizeRedraw = true; // pencere buyuyunce yeniden ciz
+    }
+
+    // kontroller constructor'da eklendigi icin olcekleme pencere acilinca basliyor
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        HepsiniYerlestir();
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (IsHandleCreated)
+            HepsiniYerlestir();
+    }
+
+    // 21'de kartlar sonradan ekleniyor, onlar da olceklensin
+    protected override void OnControlAdded(ControlEventArgs e)
+    {
+        base.OnControlAdded(e);
+        if (IsHandleCreated)
+            Yerlestir(e.Control);
+    }
+
+    protected override void OnControlRemoved(ControlEventArgs e)
+    {
+        base.OnControlRemoved(e);
+        asilYer.Remove(e.Control);
+        asilYazi.Remove(e.Control);
+    }
+
+    private void HepsiniYerlestir()
+    {
+        if (Width == 0 || Height == 0)
+            return;
+        // en boy orani bozulmasin, kalan bosluk iki yana esit dagitilsin
+        olcek = Math.Min((float)Width / TasarimGenislik, (float)Height / TasarimYukseklik);
+        solBosluk = (int)((Width - TasarimGenislik * olcek) / 2);
+        ustBosluk = (int)((Height - TasarimYukseklik * olcek) / 2);
+
+        SuspendLayout();
+        foreach (Control c in Controls)
+            Yerlestir(c);
+        ResumeLayout();
+    }
+
+    private void Yerlestir(Control c)
+    {
+        if (!asilYer.ContainsKey(c))
+        {
+            asilYer[c] = c.Bounds;
+            asilYazi[c] = c.Font.Size;
+        }
+        Rectangle r = asilYer[c];
+        c.SetBounds(solBosluk + (int)(r.X * olcek), ustBosluk + (int)(r.Y * olcek),
+                    (int)(r.Width * olcek), (int)(r.Height * olcek));
+        c.Font = new Font(c.Font.FontFamily, asilYazi[c] * olcek, c.Font.Style);
     }
 
     protected override void OnPaintBackground(PaintEventArgs e)
@@ -41,6 +107,15 @@ public class MasaPaneli : UserControl
     {
         gecmis.Items.Add(satir);
         gecmis.TopIndex = gecmis.Items.Count - 1; // en alta kaydir
+    }
+
+    // insan oynarken oyun bitince: 0 kazandi, 1 kaybetti, -1 berabere (ses yok)
+    protected void SonucSesi(int kazanan)
+    {
+        if (kazanan == 0)
+            Ses.Kazandi();
+        else if (kazanan == 1)
+            Ses.Kaybetti();
     }
 
     // ortalanmis beyaz yazi

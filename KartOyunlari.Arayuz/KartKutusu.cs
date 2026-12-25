@@ -17,6 +17,7 @@ public class KartKutusu : Control
     {
         Size = new Size(84, 119); // kart 80x115, kalani golge payi
         DoubleBuffered = true; // titremesin
+        ResizeRedraw = true; // pencere buyuyunce yeniden ciz
         SetStyle(ControlStyles.SupportsTransparentBackColor, true);
         BackColor = Color.Transparent; // koselerden masa gorunsun
     }
@@ -37,8 +38,15 @@ public class KartKutusu : Control
         if (Kalkabilir && kart != null)
         {
             asilY = Top;
-            Top = asilY - 12;
+            Top = asilY - Height / 10; // pencere buyukse daha cok kalksin
         }
+    }
+
+    // pencere boyutu degistiyse eski kalkma yeri artik gecersiz
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        asilY = 0;
     }
 
     protected override void OnMouseLeave(EventArgs e)
@@ -52,8 +60,10 @@ public class KartKutusu : Control
     {
         Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        // kart 84x119'a gore ciziliyor, kutu buyuduyse cizim de buyusun
+        g.ScaleTransform(Width / 84f, Height / 119f);
 
-        var alan = new Rectangle(1, 1, Width - 7, Height - 7);
+        var alan = new Rectangle(1, 1, 84 - 7, 119 - 7);
         using GraphicsPath yol = YuvarlakKose(alan, 10);
 
         if (kart == null)

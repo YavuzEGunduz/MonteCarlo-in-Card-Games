@@ -280,6 +280,10 @@ public class OhHellEkrani : MasaPaneli
         else
             durum.Text = yazi + "  Oyun bitti, kazanan: " + string.Join(", ", kazananlar);
         GecmiseYaz(durum.Text);
+
+        // birinciler arasinda sen varsa kazandin sesi
+        if (InsanVar)
+            SonucSesi(kazananlar.Contains("Sen") ? 0 : 1);
     }
 
     private void Kilitle(bool kilitli)

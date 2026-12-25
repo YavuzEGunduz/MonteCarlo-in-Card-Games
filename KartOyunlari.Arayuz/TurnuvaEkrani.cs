@@ -44,6 +44,7 @@ public class TurnuvaEkrani : UserControl
         Controls.Add(durum);
 
         tablo.SetBounds(20, 55, 1130, 125);
+        tablo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; // pencereyle genissin
         tablo.ReadOnly = true;
         tablo.AllowUserToAddRows = false;
         tablo.RowHeadersVisible = false;
@@ -58,6 +59,7 @@ public class TurnuvaEkrani : UserControl
         Controls.Add(tablo);
 
         grafik.SetBounds(20, 195, 1130, 370);
+        grafik.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         Controls.Add(grafik);
     }
 
@@ -172,6 +174,7 @@ public class CubukGrafik : Control
     public CubukGrafik()
     {
         DoubleBuffered = true;
+        ResizeRedraw = true; // boyut degisince yeniden ciz
         BackColor = Color.White;
     }
 

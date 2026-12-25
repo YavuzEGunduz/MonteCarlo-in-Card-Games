@@ -157,7 +157,11 @@ public class YirmibirEkrani : MasaPaneli
         GecmiseYaz(yazi);
         Ciz();
         if (oyun.Bitti)
+        {
             GecmiseYaz(durum.Text);
+            if (InsanVar)
+                SonucSesi(oyun.Kazanan());
+        }
     }
 
     private void Kilitle(bool kilitli)

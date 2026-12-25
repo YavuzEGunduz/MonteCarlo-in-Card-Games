@@ -184,6 +184,8 @@ public class PistiEkrani : MasaPaneli
             durum.ForeColor = Color.Gold;
             durum.Text = SonucYazisi();
             GecmiseYaz(durum.Text);
+            if (InsanVar)
+                SonucSesi(oyun.Kazanan());
         }
         Ciz();
     }

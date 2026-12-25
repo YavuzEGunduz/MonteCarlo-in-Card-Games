@@ -16,6 +16,7 @@ public class BilgiKutusu : Control
     {
         Size = new Size(200, 115);
         DoubleBuffered = true;
+        ResizeRedraw = true; // pencere buyuyunce yeniden ciz
         SetStyle(ControlStyles.SupportsTransparentBackColor, true);
         BackColor = Color.Transparent;
     }
@@ -26,7 +27,10 @@ public class BilgiKutusu : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-        var alan = new Rectangle(1, 1, Width - 3, Height - 3);
+        // kutu 200x115'e gore ciziliyor, pencere buyuyunce o oranda buyut
+        g.ScaleTransform(Width / 200f, Height / 115f);
+
+        var alan = new Rectangle(1, 1, 200 - 3, 115 - 3);
         using GraphicsPath yol = KartKutusu.YuvarlakKose(alan, 16);
         using (var zemin = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
             g.FillPath(zemin, yol);
